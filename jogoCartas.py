@@ -1,6 +1,6 @@
 from typing import List, Optional, Any
 from dataclasses import dataclass, replace
-from random import choice, randint, sample, shuffle
+from random import randint, sample, shuffle
 from time import sleep
 
 # ---- ESTRUTURAS DE DADOS ----
@@ -68,7 +68,7 @@ class Queue:
     def size(self) -> int:
         return len(self._data)
 
-# CAMPO DE BATALHA (FILA DE PRIORIDADE)
+# CAMPO DE BATALHA
 @dataclass
 class ElementPriority:
     item: Any
@@ -86,6 +86,7 @@ class PriorityQueue:
             return False
 
         position = len(self._data)
+
         for i, element in enumerate(self._data):
             if priority > element.priority:
                 position = i
@@ -124,6 +125,12 @@ class PriorityQueue:
     def to_list(self) -> List[Any]:
         return [element.item for element in self._data]
 
+    def remove(self, item: Any) -> bool:
+        for i, element in enumerate(self._data):
+            if element.item is item:
+                self._data.pop(i)
+                return True
+        return False
 
 # ---- CARTAS ----
 TOTAL_POINTS = 15
@@ -162,7 +169,6 @@ DEFENSE_BY_POINTS = {
     8: 14,
     9: 15, 10: 15,
 }
-
 
 @dataclass(frozen=True)
 class Card:
@@ -214,7 +220,6 @@ class AttackResult:
             f"ataque final={self.attack_total} | {result}"
         )
 
-
 def build_all_allocations() -> list[tuple[int, int, int]]:
     allocations = []
 
@@ -227,9 +232,7 @@ def build_all_allocations() -> list[tuple[int, int, int]]:
 
     return allocations
 
-
 ALL_ALLOCATIONS = build_all_allocations()
-
 
 def card_from_allocation(
     attack_points: int,
@@ -257,13 +260,11 @@ def card_from_allocation(
         nome=nome,
     )
 
-
 FOCUS_INDEX = {
     "ataque": 0,
     "defesa": 1,
     "veloz": 2,
 }
-
 
 def normalize_focus(focus: str) -> str:
     aliases = {
@@ -282,7 +283,6 @@ def normalize_focus(focus: str) -> str:
         raise ValueError("Tipo inválido. Use ataque, defesa ou veloz.")
 
     return aliases[key]
-
 
 def build_focus_pool(focus: str) -> list[Card]:
     focus = normalize_focus(focus)
@@ -303,12 +303,10 @@ def build_focus_pool(focus: str) -> list[Card]:
 
     return list(unique.values())
 
-
 FOCUS_POOLS = {
     focus: build_focus_pool(focus)
     for focus in FOCUS_INDEX
 }
-
 
 def take_random_cards(cards: list[Card], amount: int) -> list[Card]:
     result = []
@@ -319,7 +317,6 @@ def take_random_cards(cards: list[Card], amount: int) -> list[Card]:
         amount -= cycle_size
 
     return result
-
 
 def generate_cards(amount: int) -> list[Card]:
     focuses = ["ataque", "defesa", "veloz"]
@@ -349,7 +346,6 @@ def generate_cards(amount: int) -> list[Card]:
     shuffle(result)
     return result
 
-
 def attack_test(attacker: Card, defender: Card) -> AttackResult:
     d1 = randint(1, 4)
     d2 = randint(1, 4)
@@ -376,11 +372,9 @@ def attack_test(attacker: Card, defender: Card) -> AttackResult:
         hit=attack_total > defender.defense,
     )
 
-
 def print_cards(cards: list[Card]) -> None:
     for i, card in enumerate(cards, start=1):
         print(f"{i:3d}. {card}")
-
 
 def menu_generate_many() -> list[Card]:
     amount = 30
@@ -397,13 +391,12 @@ def menu_generate_many() -> list[Card]:
 
     return cards
 
-
 # ---- INFOS JOGADORES ----
 MAX_MAO = 10
 MAX_CAMPO = 5
 CARTAS_INICIAIS = 5
 PAUSA_ENTRE_TURNOS = 3
-
+MULT_DANO_CRITICO = 2
 
 class Jogador:
     def __init__(self, nome, vida=20):
@@ -419,6 +412,7 @@ class Jogador:
             return False
 
         cartas = []
+
         while not self.pilhaDescarte.is_empty():
             cartas.append(self.pilhaDescarte.dequeue())
 
@@ -429,7 +423,8 @@ class Jogador:
 
         print(
             f'\nA pilha de compra de {self.nome} acabou! '
-            f'As {len(cartas)} cartas do descarte foram embaralhadas e voltaram para a pilha de compra.'
+            f'As {len(cartas)} cartas do descarte foram embaralhadas '
+            f'e voltaram para a pilha de compra.'
         )
         return True
 
@@ -446,15 +441,14 @@ class Jogador:
             self.mao.append(self.pilhaDescarte.dequeue())
             return True
 
-        else:
-            self.reabastecer_pilha_compra()
+        self.reabastecer_pilha_compra()
 
-            if self.pilhaCompra.is_empty():
-                print(f'{self.nome} não tem mais cartas na pilha de compra.')
-                return False
+        if self.pilhaCompra.is_empty():
+            print(f'{self.nome} não tem mais cartas na pilha de compra.')
+            return False
 
-            self.mao.append(self.pilhaCompra.pop())
-            return True
+        self.mao.append(self.pilhaCompra.pop())
+        return True
 
     def jogar_no_campo(self, numero: int) -> Card:
         if self.campo.is_full():
@@ -468,9 +462,10 @@ class Jogador:
             )
 
         carta = self.mao.pop(numero - 1)
-        self.campo.enqueue(carta, carta.speed)
-        return carta
 
+        self.campo.enqueue(carta, carta.speed)
+
+        return carta
 
 def cadastro_jogador() -> list[Jogador]:
     jogadores = []
@@ -479,7 +474,6 @@ def cadastro_jogador() -> list[Jogador]:
         nomeJogador = input(f'Jogador {i + 1}, digite seu nome:\n')
 
         jogador = Jogador(nomeJogador)
-
         cartas = menu_generate_many()
 
         print(f'\nNome de jogador: {jogador.nome}')
@@ -497,19 +491,315 @@ def cadastro_jogador() -> list[Jogador]:
     input('Aperte enter para iniciar o jogo')
     return jogadores
 
-
 def mostrar_campo(titulo: str, jogador: Jogador) -> None:
     print(f'\n[{titulo}] ({jogador.campo.size()}/{MAX_CAMPO})')
+
     if jogador.campo.is_empty():
         print('  (vazio)')
     else:
         print_cards(jogador.campo.to_list())
 
 
+# ---- COMBATE ----
+def comparar_cartas(carta_j1: Card, carta_j2: Card) -> int:
+
+    atributos_j1 = (
+        carta_j1.speed,
+        carta_j1.attack,
+        carta_j1.defense,
+    )
+
+    atributos_j2 = (
+        carta_j2.speed,
+        carta_j2.attack,
+        carta_j2.defense,
+    )
+
+    if atributos_j1 > atributos_j2:
+        return 1
+
+    if atributos_j2 > atributos_j1:
+        return -1
+
+    return 0
+
+def resolver_ataque_carta(
+    atacante: Jogador,
+    carta_atacante: Card,
+    defensor: Jogador,
+    carta_defensora: Card,
+) -> None:
+
+    resultado = attack_test(carta_atacante, carta_defensora)
+
+    print(
+        f'\n{carta_atacante.nome} ({atacante.nome}) '
+        f'ataca {carta_defensora.nome} ({defensor.nome})'
+    )
+    print(resultado)
+
+    if not resultado.hit:
+        print(f'{carta_defensora.nome} resistiu ao ataque!')
+        return
+
+    dano = resultado.attack_total
+
+    if resultado.critical == 'critical_hit':
+        dano *= MULT_DANO_CRITICO
+
+    dano_excedente = max(0, dano - carta_defensora.defense)
+
+    defensor.campo.remove(carta_defensora)
+    defensor.pilhaDescarte.enqueue(carta_defensora)
+
+    print(
+        f'\n{carta_defensora.nome} foi destruída '
+        f'e enviada para o descarte!'
+    )
+
+    if defensor.campo.is_empty() and dano_excedente > 0:
+        defensor.vida -= dano_excedente
+
+        print(
+            f'\nO campo de batalha de {defensor.nome} está vazio!'
+            f'\nO dano excedente de {dano_excedente} '
+            f'foi aplicado diretamente à vida do jogador.'
+            f'\nVida atual de {defensor.nome}: {max(defensor.vida, 0)}'
+        )
+
+        if defensor.vida <= 0:
+            print(f'\n{defensor.nome} foi derrotado!')
+
+    elif dano_excedente > 0:
+        print(
+            f'{defensor.nome} ainda possui cartas no campo. '
+        )
+
+
+def ataque_direto(atacante: Jogador, defensor: Jogador, carta: Card) -> None:
+    d1 = randint(1, 4)
+    d2 = randint(1, 4)
+    dano = carta.attack + d1 + d2
+
+    defensor.vida -= dano
+
+    print(
+        f'\n{carta.nome} ({atacante.nome}) não encontrou adversária '
+        f'e ataca {defensor.nome} diretamente!'
+    )
+    print(
+        f'Dano: {carta.attack}+{d1}+{d2} = {dano}. '
+        f'Vida de {defensor.nome}: {max(defensor.vida, 0)}'
+    )
+
+    if defensor.vida <= 0:
+        print(f'{defensor.nome} foi derrotado!')
+
+
+def combate_recursivo(
+    j1: Jogador,
+    j2: Jogador,
+    cartas_j1: list[Card],
+    cartas_j2: list[Card],
+    indice: int = 0,
+) -> None:
+
+    total_posicoes = max(len(cartas_j1), len(cartas_j2))
+
+    if indice >= total_posicoes:
+        return
+
+    if j1.vida <= 0 or j2.vida <= 0:
+        return
+
+    tem_carta_j1 = indice < len(cartas_j1)
+    tem_carta_j2 = indice < len(cartas_j2)
+
+    if tem_carta_j1 and tem_carta_j2:
+        carta_j1 = cartas_j1[indice]
+        carta_j2 = cartas_j2[indice]
+
+        vencedor = comparar_cartas(carta_j1, carta_j2)
+
+        if vencedor == 1:
+            print(
+                f'\nComparação da posição {indice + 1}: '
+                f'{carta_j1.nome} vence pelos atributos.'
+            )
+
+            resolver_ataque_carta(
+                j1, carta_j1,
+                j2, carta_j2,
+            )
+
+            if any(c is carta_j2 for c in j2.campo.to_list()):
+                resolver_ataque_carta(
+                    j2, carta_j2,
+                    j1, carta_j1,
+                )
+
+        elif vencedor == -1:
+            print(
+                f'\nComparação da posição {indice + 1}: '
+                f'{carta_j2.nome} vence pelos atributos.'
+            )
+
+            resolver_ataque_carta(
+                j2, carta_j2,
+                j1, carta_j1,
+            )
+
+            if any(c is carta_j1 for c in j1.campo.to_list()):
+                resolver_ataque_carta(
+                    j1, carta_j1,
+                    j2, carta_j2,
+                )
+
+        else:
+            print(
+                f'\nComparação da posição {indice + 1}: '
+                f'{carta_j1.nome} e {carta_j2.nome} empataram '
+                f'em velocidade, ataque e defesa. Ninguém ataca.'
+            )
+
+    elif tem_carta_j1:
+        carta_j1 = cartas_j1[indice]
+        ataque_direto(j1, j2, carta_j1)
+
+    elif tem_carta_j2:
+        carta_j2 = cartas_j2[indice]
+        ataque_direto(j2, j1, carta_j2)
+
+    sleep(1)
+
+    combate_recursivo(
+        j1,
+        j2,
+        cartas_j1,
+        cartas_j2,
+        indice + 1,
+    )
+
+
+def fase_combate(j1: Jogador, j2: Jogador) -> bool:
+    cartas_j1 = j1.campo.to_list()
+    cartas_j2 = j2.campo.to_list()
+
+    if not cartas_j1 and not cartas_j2:
+        print('\nNenhum jogador possui cartas no campo. Não haverá combate.')
+        return False
+
+    print('\n========== FASE DE COMBATE ==========')
+    print(f'Campo de {j1.nome}:')
+    print_cards(cartas_j1)
+
+    print(f'\nCampo de {j2.nome}:')
+    print_cards(cartas_j2)
+
+    combate_recursivo(
+        j1,
+        j2,
+        cartas_j1,
+        cartas_j2,
+    )
+
+    print('\n========== FIM DO COMBATE ==========')
+    return True
+
+
+# ---- TURNO DO JOGADOR ----
+def executar_turno(jogador: Jogador, inimigo: Jogador, turno: int) -> None:
+    comprou = False
+    jogou = False
+
+    jogador.reabastecer_pilha_compra()
+
+    while True:
+        print(f'\n===== Turno {turno} =====')
+        print(f'Vez de: {jogador.nome}')
+
+        print(
+            f'Vida: {jogador.nome} = {jogador.vida} | '
+            f'{inimigo.nome} = {inimigo.vida}'
+        )
+
+        mostrar_campo(f'Campo de {inimigo.nome} (inimigo)', inimigo)
+        mostrar_campo(f'Campo de {jogador.nome} (você)', jogador)
+
+        print(f'\nCartas na pilha de descarte: {jogador.pilhaDescarte.size()}')
+        print(f'Cartas na pilha de compra: {jogador.pilhaCompra.size()}')
+        print(f'Cartas na mão: {len(jogador.mao)}')
+
+        print_cards(jogador.mao)
+
+        print(
+            '\n1 - Comprar carta da pilha de compra'
+            '\n2 - Comprar carta da pilha de descarte'
+            '\n3 - Adicionar carta no campo de batalha'
+            '\n4 - Passar a vez'
+        )
+
+        acao = input('Escolha sua ação: ').strip()
+
+        try:
+            if acao == '1':
+                if comprou:
+                    print('Você já comprou uma carta neste turno.')
+
+                elif jogador.comprar_carta(acao):
+                    comprou = True
+
+            elif acao == '2':
+                if comprou:
+                    print('Você já comprou uma carta neste turno.')
+
+                elif jogador.comprar_carta(acao):
+                    comprou = True
+
+            elif acao == '3':
+                if jogou:
+                    print('Você já adicionou uma carta ao campo neste turno.')
+
+                elif jogador.campo.is_full():
+                    print(f'Seu campo de batalha está cheio ({MAX_CAMPO} cartas).')
+
+                elif not jogador.mao:
+                    print('Você não tem cartas na mão.')
+
+                else:
+                    entrada = input(
+                        'Qual carta deseja colocar em campo? (número): '
+                    ).strip()
+
+                    if not entrada.isdigit():
+                        print('Digite um número válido.')
+
+                    else:
+                        carta = jogador.jogar_no_campo(int(entrada))
+                        jogou = True
+
+                        print(f'{carta.nome} foi colocada no campo!')
+
+            elif acao == '4':
+                print(f'{jogador.nome} passou a vez.')
+                break
+
+            else:
+                print('Opção inválida.')
+
+        except ValueError as erro:
+            print(erro)
+
+        sleep(1)
+
+
 # ---- JOGO ----
+
 def Main():
-    print('Bem vindo ao Gurus TCG ' \
-        '\nAperte enter para iniciar')
+    print(
+        'Bem vindo ao Gurus TCG '
+        '\nAperte enter para iniciar'
+    )
     input()
 
     print('---- CRIAÇÃO DE JOGADOR ----')
@@ -519,91 +809,49 @@ def Main():
         for _ in range(CARTAS_INICIAIS):
             jogador.comprar_carta(acao=0)
 
-    turno = 0
-    indice = 0
+    rodada = 0
+    indice_inicial = 0
 
     while all(j.vida > 0 for j in jogadores):
-        turno += 1
-        jogador = jogadores[indice]
-        inimigo = jogadores[1 - indice]
+        rodada += 1
 
-        comprou = False
-        jogou = False
+        print(f'\n\n========== RODADA {rodada} ==========')
 
-        jogador.reabastecer_pilha_compra()
+        ordem = [
+            indice_inicial,
+            1 - indice_inicial,
+        ]
 
-        while True:
-            print(f'\n===== Turno {turno} =====')
-            print(f'Vez de: {jogador.nome}')
+        for indice in ordem:
+            if any(j.vida <= 0 for j in jogadores):
+                break
 
-            mostrar_campo(f'Campo de {inimigo.nome} (inimigo)', inimigo)
-            mostrar_campo(f'Campo de {jogador.nome} (você)', jogador)
+            jogador = jogadores[indice]
+            inimigo = jogadores[1 - indice]
 
-            print(f'\nCartas na pilha de descarte {jogador.pilhaDescarte.size()}')
-            print(f'Cartas na pilha de compra: {jogador.pilhaCompra.size()}')
-            print(f'Cartas na mão: {len(jogador.mao)}')
-            print_cards(jogador.mao)
-
-            print(
-                '\n1 - Comprar carta da pilha de compra'
-                '\n2 - Comprar carta da pilha de descarte'
-                '\n3 - Adicionar carta no campo de batalha'
-                '\n4 - Passar a vez'
+            executar_turno(
+                jogador,
+                inimigo,
+                rodada,
             )
 
-            acao = input('Escolha sua ação: ').strip()
+        if all(j.vida > 0 for j in jogadores):
+            fase_combate(jogadores[0], jogadores[1])
 
-            try:
-                if acao == '1':
-                    if comprou:
-                        print('Você já comprou uma carta neste turno.')
-                    elif jogador.comprar_carta(acao):
-                        comprou = True
-                elif acao == '2':
-                    if comprou:
-                        print('Você já comprou uma carta nesse turno.')
-                    elif jogador.comprar_carta(acao):
-                        comprou = True
-                elif acao == '3':
-                    if jogou:
-                        print('Você já adicionou uma carta ao campo neste turno.')
-                    elif jogador.campo.is_full():
-                        print(f'Seu campo de batalha está cheio ({MAX_CAMPO} cartas).')
-                    elif not jogador.mao:
-                        print('Você não tem cartas na mão.')
-                    else:
-                        entrada = input(
-                            'Qual carta deseja colocar em campo? (número): '
-                        ).strip()
-
-                        if not entrada.isdigit():
-                            print('Digite um número válido.')
-                        else:
-                            carta = jogador.jogar_no_campo(int(entrada))
-                            jogou = True
-                            print(f'{carta.nome} foi colocada no campo!')
-                elif acao == '4':
-                    break
-                else:
-                    print('Opção inválida.')
-            except ValueError as erro:
-                print(erro)
-
-            sleep(1)
-
-        indice = 1 - indice
+        indice_inicial = 1 - indice_inicial
 
         if all(j.vida > 0 for j in jogadores):
-            print(f'\nPróxima vez: {jogadores[indice].nome}')
+            print('\nPróxima rodada em:')
             for segundos in range(PAUSA_ENTRE_TURNOS, 0, -1):
                 print(f'{segundos}...')
                 sleep(1)
 
-    for j in jogadores:
-        if j.vida > 0:
-            print(f'\nFim de jogo! {j.nome} venceu!')
+    for jogador in jogadores:
+        if jogador.vida > 0:
+            print(f'\nFim de jogo! {jogador.nome} venceu!')
 
     return jogadores
+
 
 if __name__ == "__main__":
     Main()
