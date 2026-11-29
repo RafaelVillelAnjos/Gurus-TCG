@@ -2,6 +2,18 @@ from typing import List, Optional, Any
 from dataclasses import dataclass, replace
 from random import randint, sample, shuffle
 from time import sleep
+import os
+
+# --- IMPORTANDO BIBLIOTECA PARA MUDAR CORES
+from colorama import Fore, Style, init
+init(autoreset=True)
+
+# yaspin é uma biblioteca externa (pip install yaspin).
+# Se não estiver instalada, o jogo continua funcionando sem o spinner animado.
+try:
+    from yaspin import yaspin
+except ImportError:
+    yaspin = None
 
 # ---- ESTRUTURAS DE DADOS ----
 # PILHA DE COMPRA
@@ -376,6 +388,19 @@ def print_cards(cards: list[Card]) -> None:
     for i, card in enumerate(cards, start=1):
         print(f"{i:3d}. {card}")
 
+def print_cards_box(cards: list[Card], titulo: str) -> None:
+    linhas = [f'{i:3d}. {card}' for i, card in enumerate(cards, start=1)]
+
+    if not linhas:
+        linhas = ['  (vazia)']
+
+    largura = max(len(titulo) + 2, *(len(linha) for linha in linhas))
+
+    print(f'┌─ {titulo} ' + '─' * (largura - len(titulo) - 1) + '┐')
+    for linha in linhas:
+        print(f'│ {linha.ljust(largura)} │')
+    print('└' + '─' * (largura + 2) + '┘')
+
 def menu_generate_many() -> list[Card]:
     amount = 30
     cards = generate_cards(amount)
@@ -707,6 +732,7 @@ def fase_combate(j1: Jogador, j2: Jogador) -> bool:
     return True
 
 
+
 # ---- TURNO DO JOGADOR ----
 def executar_turno(jogador: Jogador, inimigo: Jogador, turno: int) -> None:
     comprou = False
@@ -716,11 +742,11 @@ def executar_turno(jogador: Jogador, inimigo: Jogador, turno: int) -> None:
 
     while True:
         print(f'\n===== Turno {turno} =====')
-        print(f'Vez de: {jogador.nome}')
+        print(f'Vez de: {Fore.BLUE}{jogador.nome}{Style.RESET_ALL}\n')
 
         print(
-            f'Vida: {jogador.nome} = {jogador.vida} | '
-            f'{inimigo.nome} = {inimigo.vida}'
+            f'Vida: {Fore.BLUE}{jogador.nome}{Style.RESET_ALL} = {jogador.vida} | '
+            f'{Fore.RED}{inimigo.nome}{Style.RESET_ALL} = {inimigo.vida}'
         )
 
         mostrar_campo(f'Campo de {inimigo.nome} (inimigo)', inimigo)
@@ -728,18 +754,16 @@ def executar_turno(jogador: Jogador, inimigo: Jogador, turno: int) -> None:
 
         print(f'\nCartas na pilha de descarte: {jogador.pilhaDescarte.size()}')
         print(f'Cartas na pilha de compra: {jogador.pilhaCompra.size()}')
-        print(f'Cartas na mão: {len(jogador.mao)}')
+        print()
 
-        print_cards(jogador.mao)
+        print_cards_box(jogador.mao, f'Sua mão ({len(jogador.mao)}/{MAX_MAO})')
 
-        print(
-            '\n1 - Comprar carta da pilha de compra'
-            '\n2 - Comprar carta da pilha de descarte'
-            '\n3 - Adicionar carta no campo de batalha'
-            '\n4 - Passar a vez'
-        )
+        print(Fore.GREEN + '\n1 - Comprar carta da pilha de compra')
+        print(Fore.GREEN + '\n2 - Comprar carta da pilha de descarte')
+        print(Fore.BLUE + '\n3 - Adicionar carta no campo de batalha')
+        print(Fore.YELLOW + '\n4 - Passar a vez')
 
-        acao = input('Escolha sua ação: ').strip()
+        acao = input('\nEscolha sua ação: ').strip()
 
         try:
             if acao == '1':
@@ -793,14 +817,73 @@ def executar_turno(jogador: Jogador, inimigo: Jogador, turno: int) -> None:
         sleep(1)
 
 
+# ---- TELA DE CARREGAMENTO ----
+VERSAO_JOGO = "Beta"
+criadores = ['Rafael Villela','Rafael Nascimento','Heitor Zanchi','Gabriel Lorenssetti', 'Fernanda Diel']
+TEMPO_CARREGAMENTO = 0.065
+
+NOME_JOGO = "Gurus TCG"
+
+LOGO_JOGO = """
+     ██████╗ ██╗   ██╗██████╗ ██╗   ██╗███████╗
+    ██╔════╝ ██║   ██║██╔══██╗██║   ██║██╔════╝
+    ██║  ███╗██║   ██║██████╔╝██║   ██║███████╗
+    ██║   ██║██║   ██║██╔══██╗██║   ██║╚════██║
+    ╚██████╔╝╚██████╔╝██║  ██║╚██████╔╝███████║
+     ╚═════╝  ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝
+
+    ████████╗ ██████╗ ██████╗
+    ╚══██╔══╝██╔════╝██╔════╝
+       ██║   ██║     ██║  ███╗
+       ██║   ██║     ██║   ██║
+       ██║   ╚██████╗╚██████╔╝
+       ╚═╝    ╚═════╝ ╚═════╝
+"""
+
+def limpar_tela() -> None:
+    # 'cls' funciona no Windows; 'clear' no Linux e no Mac
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def tela_carregamento() -> None:
+    print(f'\nBem-vindo ao {NOME_JOGO}!')
+    print(f'\nVersão do Jogo: {VERSAO_JOGO}\n')
+    print(f'\nDesenvolvido por: {", ".join(criadores)}\n')
+    print(LOGO_JOGO)
+
+    if yaspin is None:
+        # Plano B: sem a biblioteca, mostra só a porcentagem na mesma linha
+        for i in range(101):
+            print(f'\rPreparando Batalhas... {i}%', end='', flush=True)
+            sleep(TEMPO_CARREGAMENTO)
+        print()
+    else:
+        with yaspin(text='...', color='blue') as spinner:
+            for i in range(101):
+                spinner.text = f'Preparando Batalhas... {i}%'
+                sleep(TEMPO_CARREGAMENTO)
+
+
+# ---- TRANSIÇÃO ENTRE JOGADORES ----
+def transicao_jogador(jogador: Jogador) -> None:
+    print(f'\n\n>>> Preparando a vez de {Fore.BLUE}{jogador.nome}{Style.RESET_ALL}', end='', flush=True)
+
+    for _ in range(3):
+        sleep(0.5)
+        print('.', end='', flush=True)
+
+    sleep(0.5)
+    print()
+
+
 # ---- JOGO ----
 
 def Main():
-    print(
-        'Bem vindo ao Gurus TCG '
-        '\nAperte enter para iniciar'
-    )
-    input()
+    # Tela de carregamento (logo + barra de progresso)
+    tela_carregamento()
+
+    # Depois de carregar, espera o jogador apertar enter
+    input('Jogo Carregado!\n\nAperte enter para iniciar')
+    limpar_tela()
 
     print('---- CRIAÇÃO DE JOGADOR ----')
     jogadores = cadastro_jogador()
@@ -828,6 +911,8 @@ def Main():
 
             jogador = jogadores[indice]
             inimigo = jogadores[1 - indice]
+
+            transicao_jogador(jogador)
 
             executar_turno(
                 jogador,
